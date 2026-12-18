@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#081321">
+<title>Rumble Reborn — 3D Arcade Racer</title>
+<style>
+:root{--gold:#ffc247;--cyan:#4deaff;--glass:rgba(6,15,28,.78)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#081321;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 7px #000}
+.top{display:flex;justify-content:space-between;align-items:flex-start;padding:13px 14px;gap:8px}
+.brand{font-weight:1000;letter-spacing:1.5px;color:var(--gold);font-size:clamp(16px,4vw,24px)}
+.brand small{display:block;color:#c6d6e8;font-size:9px;letter-spacing:2.5px}
+.pills{display:flex;gap:7px}.pill{background:var(--glass);border:1px solid #ffffff35;border-radius:12px;padding:7px 10px;min-width:65px;text-align:center;backdrop-filter:blur(7px)}
+.pill span{display:block;color:#b6c9dc;font-size:9px;letter-spacing:1px}.pill b{font-size:18px}
+#mission{position:absolute;top:82px;left:50%;transform:translateX(-50%);background:var(--glass);border:1px solid #ffffff35;border-radius:12px;padding:8px 12px;text-align:center;min-width:180px;font-size:12px}
+#mission strong{color:var(--gold)}
+#toast{position:absolute;top:27%;left:50%;transform:translateX(-50%);font-size:clamp(20px,5vw,36px);font-weight:1000;text-align:center;opacity:0;transition:opacity .2s;white-space:nowrap}
+#toast.show{opacity:1}
+#startscreen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(4,10,20,.35),rgba(4,10,20,.88));z-index:5;padding:22px}
+.panel{width:min(440px,100%);border:1px solid #ffffff40;background:rgba(5,14,26,.88);border-radius:24px;padding:24px;text-align:center;box-shadow:0 25px 90px #0009;backdrop-filter:blur(14px)}
+.logo{font-size:clamp(29px,8vw,48px);font-weight:1000;letter-spacing:2px;color:var(--gold);line-height:1}
+.logo em{font-style:normal;color:white}.tag{font-size:10px;letter-spacing:4px;color:#b9d1e7;margin:9px 0 18px}
+.panel p{font-size:13px;color:#d5e1ee;line-height:1.55}
+.primary{border:0;border-radius:14px;padding:14px 28px;background:linear-gradient(120deg,#ffd15b,#ff712d);font-weight:1000;letter-spacing:1px;font-size:15px;color:#17202b;box-shadow:0 8px 25px #ff8d3540}
+#controls{position:fixed;bottom:16px;left:0;right:0;padding:0 16px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+.group{display:flex;gap:10px;pointer-events:auto}
+.ctrl{width:64px;height:64px;border-radius:19px;border:1px solid #ffffff75;background:rgba(5,14,26,.78);color:white;font-size:24px;font-weight:900;touch-action:none;box-shadow:0 6px 20px #0008}
+.ctrl:active,.ctrl.down{background:#ffad35;color:#17202b;transform:scale(.96)}
+#nitro{width:78px;font-size:12px;background:linear-gradient(145deg,#49eaff,#1689df);color:#071421;border:0}
+#accelerate{width:72px;font-size:11px;background:linear-gradient(145deg,#ffd15b,#ff762c);color:#20170b;border:0}
+#hint{position:fixed;bottom:88px;left:0;right:0;text-align:center;color:#e6f2ffb0;font-size:10px;pointer-events:none}
+#progress{position:fixed;left:14px;right:14px;bottom:94px;height:5px;background:#ffffff35;border-radius:9px;overflow:hidden;pointer-events:none}
+#bar{height:100%;width:0;background:linear-gradient(90deg,#42e8ff,#ffc247)}
+@media(min-width:800px){.ctrl{width:76px;height:76px}#controls{padding:0 32px}}
+</style>
+</head>
+<body>
+<div id="hud">
+ <div class="top">
+  <div class="brand">RUMBLE <span style="color:#fff">REBORN</span><small>3D ARCADE RACING</small></div>
+  <div class="pills">
+   <div class="pill"><span>SPEED</span><b id="speed">0</b></div>
+   <div class="pill"><span>POSITION</span><b id="position">4/4</b></div>
+   <div class="pill"><span>RACE</span><b id="race">01</b></div>
+  </div>
+ </div>
+ <div id="mission">MISSION: <strong id="missionText">Perform 2 jumps</strong><br><span id="missionCount">0 / 2</span> · <span id="combo">COMBO 1x</span></div>
+ <div id="toast"></div>
+</div>
+<div id="progress"><div id="bar"></div></div>
+<div id="hint">◀ ▶ STEER · HOLD NITRO FOR BOOST · COMPLETE STUNTS</div>
+<div id="controls">
+ <div class="group">
+  <button class="ctrl" id="left">◀</button>
+  <button class="ctrl" id="right">▶</button>
+ </div>
+ <div class="group">
+  <button class="ctrl" id="nitro">⚡ NITRO</button>
+  <button class="ctrl" id="accelerate">GO</button>
+ </div>
+</div>
+<div id="startscreen">
+ <div class="panel">
+  <div class="logo">RUMBLE<br><em>REBORN</em></div>
+  <div class="tag">OWN THE ROAD</div>
+  <p>A fast 3D arcade racing prototype.<br>Race rivals, hit ramps, drift, collect nitro and unlock cars.</p>
+  <p style="color:#ffc247;font-weight:800">SUNSET CANYON · RACE 01</p>
+  <button class="primary" id="start">START ENGINE</button>
+  <p style="font-size:10px;color:#8ea6bd;margin-bottom:0">Landscape mode recommended · Audio starts after tapping</p>
+ </div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const $=id=>document.getElementById(id);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9bc4e0);
+scene.fog=new THREE.Fog(0x9bc4e0,65,250);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
+camera.position.set(0,5,10);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+document.body.prepend(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xc8e7ff,0x59432c,2.0));
+const sun=new THREE.DirectionalLight(0xffe1b0,3.2);sun.position.set(-35,55,25);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(color,roughness=.7,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const roadMat=mat(0x303640,.95),sandMat=mat(0xc18a54),rockMat=mat(0x76523c),whiteMat=mat(0xf7e7c9),yellowMat=mat(0xffbd3e),darkMat=mat(0x101820);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(18,500),roadMat);road.rotation.x=-Math.PI/2;road.position.set(0,-.12,-180);road.receiveShadow=true;scene.add(road);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600),sandMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.35;ground.receiveShadow=true;scene.add(ground);
+const laneMarks=[];
+for(let z=15;z>-490;z-=12){for(let x of [-3,3]){let m=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,5),whiteMat);m.position.set(x,-.08,z);scene.add(m);laneMarks.push(m)}}
+const edgeBars=[];
+for(let z=15;z>-490;z-=10)for(let side of [-1,1]){let m=new THREE.Mesh(new THREE.BoxGeometry(.55,.12,4),Math.floor(Math.abs(z)/10)%2?yellowMat:mat(0xe8e4d8));m.position.set(side*8.8,-.02,z);scene.add(m);edgeBars.push(m)}
+// Scenic rock formations and cacti-like silhouettes
+for(let i=0;i<70;i++){
+ let z=10-Math.random()*480,side=Math.random()<.5?-1:1;
+ let h=5+Math.random()*18,w=3+Math.random()*9;
+ let rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),rockMat);
+ rock.scale.set(w,h,w*.7);rock.position.set(side*(16+Math.random()*42),h*.55-0.2,z);rock.rotation.set(Math.random(),Math.random(),Math.random());rock.castShadow=true;scene.add(rock);
+ if(i%3===0){let cactus=new THREE.Group();let stem=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,3+Math.random()*3,7),mat(0x356b4c));stem.position.y=2;cactus.add(stem);cactus.position.set(side*(13+Math.random()*9),0,z-4);scene.add(cactus)}
+}
+// Sun disc
+const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(8,24,16),new THREE.MeshBasicMaterial({color:0xffdf9b}));sunDisc.position.set(-55,52,-190);scene.add(sunDisc);
+
+function buildCar(color=0xff8b28){
+ const g=new THREE.Group(),bodyMat=mat(color,.3,.45),glass=mat(0x142d42,.22,.3),tire=mat(0x101216),rim=mat(0xbac5ce,.25,.8);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(2.05,.62,4.1),bodyMat);body.position.y=.78;body.castShadow=true;g.add(body);
+ const hood=new THREE.Mesh(new THREE.BoxGeometry(1.9,.2,1.1),bodyMat);hood.position.set(0,1.08,-1.25);g.add(hood);
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.55,.72,1.85),glass);cabin.position.set(0,1.38,.15);cabin.castShadow=true;g.add(cabin);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(1.5,.12,1.6),bodyMat);roof.position.set(0,1.78,.12);g.add(roof);
+ const wheels=[];
+ for(let x of [-1.05,1.05])for(let z of [-1.35,1.35]){
+  const w=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.32,16),tire);w.rotation.z=Math.PI/2;w.position.set(x,.48,z);w.castShadow=true;g.add(w);wheels.push(w);
+  const r=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.34,12),rim);r.rotation.z=Math.PI/2;r.position.copy(w.position);g.add(r);
+ }
+ const bumper=new THREE.Mesh(new THREE.BoxGeometry(1.9,.22,.22),darkMat);bumper.position.set(0,.53,-2.12);g.add(bumper);
+ for(let x of [-.68,.68]){let lamp=new THREE.Mesh(new THREE.BoxGeometry(.35,.18,.08),mat(0xfff0bc,.3));lamp.position.set(x,.83,-2.08);g.add(lamp)}
+ const tail=new THREE.Mesh(new THREE.BoxGeometry(1.7,.16,.08),mat(0xff3024));tail.position.set(0,.86,2.08);g.add(tail);
+ g.userData.wheels=wheels;return g;
+}
+const player=buildCar(0xff8427);player.position.set(0,0,5);scene.add(player);
+const rivals=[];
+for(let i=0;i<3;i++){let c=buildCar([0x32c9e9,0xd94d4d,0xa47cff][i]);c.scale.setScalar(.94);c.position.set([-4.5,4.5,-1.5][i],0,-18-i*24);scene.add(c);rivals.push({mesh:c,baseX:c.position.x,speed:27+Math.random()*8,progress:0})}
+const ramps=[],hazards=[],pickups=[];
+function addRamp(z,x){let r=new THREE.Mesh(new THREE.BoxGeometry(4.4,.42,7),mat(0x247b91,.45,.2));r.position.set(x,.18,z);r.rotation.x=-.12;r.castShadow=true;scene.add(r);let stripe=new THREE.Mesh(new THREE.BoxGeometry(3.8,.05,.5),yellowMat);stripe.position.set(x,.43,z-2.2);scene.add(stripe);ramps.push({mesh:r,z,x,used:false})}
+function addHazard(z,x){let h=new THREE.Mesh(new THREE.ConeGeometry(.85,1.9,6),mat(0xff6b24));h.position.set(x,.85,z);h.castShadow=true;scene.add(h);hazards.push({mesh:h,z,x})}
+function addPickup(z,x){let p=new THREE.Mesh(new THREE.TorusGeometry(.7,.18,10,24),new THREE.MeshStandardMaterial({color:0x36eaff,emissive:0x087caa,metalness:.6,roughness:.2}));p.position.set(x,1.5,z);p.rotation.x=Math.PI/2;scene.add(p);pickups.push({mesh:p,z,x})}
+for(let z=-28;z>-440;z-=44){addRamp(z,[-4,0,4][Math.floor(Math.random()*3)]);addHazard(z-14,[-5,0,5][Math.floor(Math.random()*3)]);addPickup(z-25,[-5,0,5][Math.floor(Math.random()*3)])}
+const clock=new THREE.Clock();
+let active=false,steer=0,boost=false,throttle=true,velocity=0,playerX=0,travel=0,score=0,nitro=100,combo=0,comboTimer=0,jumps=0,drifts=0,race=1,raceLength=1250,toastTimer=0,airTime=0,isAir=false;
+let audioCtx=null,musicTimer=null;
+function startMusic(){
+ try{
+  audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  const master=audioCtx.createGain();master.gain.value=.075;master.connect(audioCtx.destination);
+  // Original synthesized arcade intro: rising arpeggio and low rhythmic pulse.
+  const notes=[110,164.81,220,261.63,329.63,392,329.63,261.63];
+  let t=audioCtx.currentTime+.08;
+  for(let bar=0;bar<4;bar++)for(let i=0;i<8;i++){
+   let osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type='sawtooth';osc.frequency.value=notes[(i+bar)%notes.length]*(bar===3?1.5:1);
+   gain.gain.setValueAtTime(.0001,t+i*.19);gain.gain.exponentialRampToValueAtTime(.14,t+i*.19+.025);gain.gain.exponentialRampToValueAtTime(.0001,t+i*.19+.17);
+   osc.connect(gain);gain.connect(master);osc.start(t+i*.19);osc.stop(t+i*.19+.19);
+  }
+  const bass=audioCtx.createOscillator(),bg=audioCtx.createGain();bass.type='triangle';bass.frequency.value=55;bg.gain.value=.12;bass.connect(bg);bg.connect(master);bass.start();
+  musicTimer=setInterval(()=>{if(!audioCtx)return;let now=audioCtx.currentTime;bass.frequency.setTargetAtTime(55+Math.random()*12,now,.2)},450);
+ }catch(e){}
+}
+function sfx(freq=440,dur=.12,type='sine'){if(!audioCtx)return;let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.12,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur)}
+function notify(msg){$('toast').textContent=msg;$('toast').classList.add('show');toastTimer=1.4}
+function addStunt(kind){combo=Math.min(combo+1,5);comboTimer=4;let mult=Math.max(1,combo);score+=100*mult;$('combo').textContent='COMBO '+mult+'x';notify(kind+'  +'+(100*mult));sfx(520+combo*90,.12,'triangle')}
+function missionTarget(){return race<=10?2:race<=25?3:race<=50?4:race<=75?4:5}
+function updateMission(){let target=missionTarget();$('missionText').textContent=race<=10?'Perform 2 jumps':race<=25?'3 stunt actions':race<=50?'4 stunt actions':'Stunt combo challenge';$('missionCount').textContent=(jumps+drifts)+' / '+target}
+function finishRace(){active=false;let win=travel>raceLength;let earned=win?500:150;score+=earned;let unlocked=race>=3?'V10 STRIKER':'V8 RAVAGER';notify(win?'RACE COMPLETE! +'+earned:'RACE OVER');$('startscreen').style.display='flex';$('startscreen').querySelector('.logo').innerHTML='RACE<br><em>COMPLETE</em>';$('startscreen').querySelector('.tag').textContent='SCORE '+score+' · '+(win?'FINISH':'TRY AGAIN');$('startscreen').querySelector('p').innerHTML='Mission progress: '+(jumps+drifts)+' stunt actions.<br>Next race: '+Math.min(100,race+1)+' · Garage reward: '+unlocked;$('start').textContent='NEXT RACE';}
+function resetRace(){travel=0;velocity=0;playerX=0;score=0;nitro=100;combo=0;jumps=0;drifts=0;airTime=0;isAir=false;player.position.set(0,0,5);rivals.forEach((r,i)=>{r.mesh.position.set([-4.5,4.5,-1.5][i],0,-18-i*24);r.progress=0});ramps.forEach(r=>r.used=false);hazards.forEach(h=>h.mesh.visible=true);pickups.forEach(p=>p.mesh.visible=true);updateMission();$('race').textContent=String(race).padStart(2,'0');$('position').textContent='4/4';}
+function startGame(){if($('start').textContent==='NEXT RACE'){race=Math.min(100,race+1)}resetRace();active=true;$('startscreen').style.display='none';if(!audioCtx)startMusic();else if(audioCtx.state==='suspended')audioCtx.resume();sfx(180,.35,'sawtooth')}
+$('start').addEventListener('click',startGame);
+function bindHold(id,on,off){let el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();on();el.classList.add('down')});for(let ev of ['pointerup','pointercancel','pointerleave'])el.addEventListener(ev,()=>{off();el.classList.remove('down')})}
+bindHold('left',()=>steer=-1,()=>{if(steer<0)steer=0});bindHold('right',()=>steer=1,()=>{if(steer>0)steer=0});bindHold('nitro',()=>boost=true,()=>boost=false);bindHold('accelerate',()=>throttle=true,()=>{});
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')steer=-1;if(e.key==='ArrowRight'||e.key==='d')steer=1;if(e.key==='Shift'||e.key===' ')boost=true});
+addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a'||e.key==='ArrowRight'||e.key==='d')steer=0;if(e.key==='Shift'||e.key===' ')boost=false});
+function update(dt){
+ if(!active)return;
+ velocity=THREE.MathUtils.damp(velocity,boost&&nitro>0?52:throttle?38:18,2.2,dt);
+ if(boost&&nitro>0)nitro=Math.max(0,nitro-28*dt);else nitro=Math.min(100,nitro+8*dt);
+ travel+=velocity*dt;playerX=THREE.MathUtils.clamp(playerX+steer*dt*7,-6.4,6.4);
+ player.position.x=THREE.MathUtils.damp(player.position.x,playerX,.12,dt);player.rotation.z=THREE.MathUtils.damp(player.rotation.z,-steer*.14,.15,dt);
+ player.userData.wheels.forEach(w=>w.rotation.x-=velocity*dt*1.5);
+ // World scroll toward player
+ let dz=velocity*dt;
+ [...laneMarks,...edgeBars].forEach(m=>{m.position.z+=dz;if(m.position.z>18)m.position.z-=500});
+ ramps.forEach(r=>{r.mesh.position.z+=dz;if(!r.used&&Math.abs(r.mesh.position.z-5)<2&&Math.abs(playerX-r.x)<3.2){r.used=true;isAir=true;airTime=0;player.position.y=1.8;jumps++;addStunt('JUMP');updateMission()}});
+ if(isAir){airTime+=dt;player.position.y=1.8+Math.sin(Math.min(1,airTime/1.1)*Math.PI)*1.7;if(airTime>1.1){isAir=false;player.position.y=0;addStunt('LANDING');}}
+ hazards.forEach(h=>{h.mesh.position.z+=dz;if(h.mesh.visible&&Math.abs(h.mesh.position.z-5)<1.5&&Math.abs(playerX-h.x)<1.7){h.mesh.visible=false;velocity*=.48;combo=0;$('combo').textContent='COMBO RESET';notify('CRASH!');sfx(90,.25,'sawtooth')}});
+ pickups.forEach(p=>{p.mesh.position.z+=dz;p.mesh.rotation.y+=dt*2;if(p.mesh.visible&&Math.abs(p.mesh.position.z-5)<2&&Math.abs(playerX-p.x)<1.7){p.mesh.visible=false;nitro=Math.min(100,nitro+35);score+=200;notify('NITRO +200');sfx(850,.2,'sine')}});
+ rivals.forEach((r,i)=>{r.mesh.position.z+=dz-(r.speed*dt*.6);r.mesh.position.x=r.baseX+Math.sin(travel*.009+i)*.7;r.mesh.userData.wheels.forEach(w=>w.rotation.x-=r.speed*dt);if(r.mesh.position.z>20){r.mesh.position.z=-150-Math.random()*80;r.baseX=[-4.5,4.5,-1.5][i]}});
+ if(Math.abs(steer)>.5&&velocity>28){if(Math.random()<dt*.9){drifts++;addStunt('DRIFT');updateMission()}}
+ if(combo>0){comboTimer-=dt;if(comboTimer<=0){combo=0;$('combo').textContent='COMBO 1x'}}
+ travel=Math.min(travel,raceLength);
+ $('speed').textContent=Math.round(velocity*4.1);$('bar').style.width=(travel/raceLength*100)+'%';
+ let ahead=rivals.filter(r=>r.mesh.position.z>player.position.z).length;$('position').textContent=(4-ahead)+'/4';
+ if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('toast').classList.remove('show')}
+ if(travel>=raceLength)finishRace();
+}
+function render(){
+ const dt=Math.min(clock.getDelta(),.04);update(dt);
+ const target=new THREE.Vector3(player.position.x*.45,2.4+player.position.y*.5,8.8);
+ camera.position.lerp(target,.08);camera.lookAt(player.position.x*.35,.9,-8);
+ renderer.render(scene,camera);requestAnimationFrame(render);
+}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+updateMission();render();
+</script>
+</body></html>
